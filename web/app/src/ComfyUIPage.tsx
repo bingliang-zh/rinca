@@ -10,6 +10,7 @@ import {
 } from '@hub/shared';
 import {
   createComfyUINativeSession,
+  ComfyUIRequestError,
   cancelComfyUIModelDownload,
   deleteComfyUIModel,
   downloadComfyUIModel,
@@ -80,11 +81,22 @@ function ExternalLinkIcon() {
   );
 }
 
+export function ComfyUILaunchError({ error }: { error: Error }) {
+  const t = useT();
+  const code = error instanceof ComfyUIRequestError ? error.code : '';
+  const message = code === 'comfyui_service_stopped' ? t('comfyui.launch.stopped')
+    : code === 'comfyui_engine_unavailable' ? t('comfyui.launch.engine')
+    : code === 'comfyui_upstream_timeout' ? t('comfyui.launch.timeout')
+    : code === 'comfyui_upstream_unreachable' ? t('comfyui.launch.unreachable')
+    : code === 'gateway' ? t('comfyui.launch.gateway') : error.message;
+  return <div role="alert" className={styles['error-banner']}>{message}</div>;
+}
+
 export function ComfyUIPage({ token }: { token: string }) {
   const t = useT();
   const cfg = useConfig(token);
   const [opening, setOpening] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
   const [models, setModels] = useState<ComfyUIModel[]>([]);
   const [modelsError, setModelsError] = useState<string | null>(null);
   const [modelStoreReadFailed, setModelStoreReadFailed] = useState(false);
@@ -211,7 +223,7 @@ export function ComfyUIPage({ token }: { token: string }) {
         () => createComfyUINativeSession(token, cfg?.comfyui?.nativeSessionPath),
       );
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason));
+      setError(reason instanceof Error ? reason : new Error(String(reason)));
     } finally {
       setOpening(false);
     }
@@ -292,7 +304,7 @@ export function ComfyUIPage({ token }: { token: string }) {
         </Button>
       </section>
 
-      {error && <div className={styles['error-banner']}>{error}</div>}
+      {error && <ComfyUILaunchError error={error} />}
 
       {modelsManage ? (
         <ComfyUIModelStore

@@ -10,6 +10,8 @@ import { EXTRA_PROVIDER } from './providerTypes';
 import { isTrustedLanMode } from './trustedLanMode';
 import { isComfyUIConfigured, resolveComfyUITarget, type ResolvedMediaTarget } from './engineMedia';
 import { trackUpgradedSocket } from './upgradedConnections';
+import { engineHardwareConnection } from './engineHardwareFrames';
+import type { GetStatusResponse } from '@hub/proto/gen/hub/hardware/control/v1/control_pb';
 import { fetchWithUpstreamTimeout, readUpstreamFetchBody } from './upstream';
 import { applyComfyUIPluginAction, isComfyUIMaintenanceLocked } from './comfyuiOps';
 import {
@@ -74,11 +76,8 @@ const userProvisioning = new Map<string, Promise<string>>();
 function comfyTarget(): ResolvedMediaTarget {
   const target = resolveComfyUITarget();
   if (!target) {
-    throw new ComfyUINativeError(
-      503,
-      'comfyui_not_configured',
-      isComfyUIConfigured() ? 'ComfyUI Engine service is unavailable' : 'ComfyUI is not configured',
-    );
+    if (isComfyUIConfigured()) throw new ComfyUINativeError(503, 'comfyui_engine_unavailable', 'Bound ComfyUI Engine is offline or unavailable');
+    throw new ComfyUINativeError(503, 'comfyui_not_configured', 'ComfyUI is not configured');
   }
   return target;
 }
@@ -202,25 +201,39 @@ async function serveNativeIndex(req: ComfyUINativeRequest, res: ExpressResponse)
   res.type('html').send(injected);
 }
 
+// Diagnose a failed launch only. Never wake a stopped GPU service or expose
+// the device panel to the App. A proxy failure alone cannot prove it stopped.
+async function launchFailure(target: ResolvedMediaTarget, timedOut: boolean): Promise<ComfyUINativeError> {
+  if (target.mode === 'engine' && target.deviceId) {
+    const device = engineHardwareConnection(target.deviceId);
+    if (!device) return new ComfyUINativeError(503, 'comfyui_engine_unavailable', 'Bound ComfyUI Engine is offline or unavailable');
+    if (device.controlCapable) {
+      const status = await device.getStatus(1500).catch(() => null) as GetStatusResponse | null;
+      if (status?.panel?.rows.some(row => row.id === target.serviceId && row.state === 'stopped')) {
+        return new ComfyUINativeError(503, 'comfyui_service_stopped', 'ComfyUI is stopped. Ask an administrator to start it in Hardware Control.');
+      }
+    }
+  }
+  return timedOut
+    ? new ComfyUINativeError(504, 'comfyui_upstream_timeout', 'ComfyUI did not respond in time. Please retry.')
+    : new ComfyUINativeError(502, 'comfyui_upstream_unreachable', 'ComfyUI could not be reached. Check the service and network connection.');
+}
+
 async function comfyJson(path: string, init: RequestInit = {}): Promise<unknown> {
   const target = comfyTarget();
   let response: globalThis.Response;
+  let body: Buffer;
   try {
     response = await fetchWithUpstreamTimeout(
       `${target.baseUrl}${path}`,
       { ...init, headers: { ...target.headers, ...(init.headers as Record<string, string> | undefined) } },
       ComfyUI_NATIVE_PROVISION_TIMEOUT_MS,
     );
+    body = await readUpstreamFetchBody(response, ComfyUI_NATIVE_MAX_JSON_BYTES);
   } catch (error) {
-    const code = isRecord(error) && typeof error.code === 'string'
-      ? error.code
-      : error instanceof Error && error.name
-        ? error.name
-        : 'connection error';
-    throw new ComfyUINativeError(502, 'comfyui_upstream_unreachable', `ComfyUI connection failed (${code})`);
+    throw await launchFailure(target, isRecord(error) && error.name === 'TimeoutError');
   }
-
-  const body = await readUpstreamFetchBody(response, ComfyUI_NATIVE_MAX_JSON_BYTES);
+  if (response.status >= 500) throw await launchFailure(target, response.status === 504);
   let parsed: unknown = {};
   try {
     if (body.length > 0) parsed = JSON.parse(body.toString('utf8'));

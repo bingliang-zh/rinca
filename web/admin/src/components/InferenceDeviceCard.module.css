@@ -64,7 +64,7 @@
 .engineSurface .engine-state::before { content: '●'; font-size: 9px; margin-right: 5px; }
 .engineSurface .engine-state { color: var(--muted-hi); font-size: var(--font-meta); white-space: nowrap; }
 .engineSurface[data-state="fresh"] .engine-state { color: var(--ok); }
-.engineSurface[data-state="stale"] .engine-state, .engineSurface[data-state="unavailable"] .engine-state { color: var(--warning); }
+.engineSurface[data-state="stale"] .engine-state, .engineSurface[data-state="unavailable"] .engine-state { color: var(--error); }
 .engineSurface .engine-shared { color: var(--accent); font-size: var(--font-meta); }
 .engineSurface .engine-work { color: var(--accent); }
 .engineSurface .engine-rates { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }

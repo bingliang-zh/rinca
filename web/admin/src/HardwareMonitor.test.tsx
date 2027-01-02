@@ -859,6 +859,7 @@ describe('Hardware Monitor UI', () => {
     await vi.waitFor(() => expect(screen.getByText(/Showing last safe response/i)).toBeTruthy());
     expect(screen.getAllByText('Spark 2 · head').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Stale')).toHaveLength(3);
+    expect(screen.getAllByRole('img', { name: /status · hardware stale/ })).toHaveLength(3);
     expect(screen.getAllByText('Running unknown · Queue unknown')).toHaveLength(3);
     expect(screen.getAllByText('65')).toHaveLength(3);
     expect([...document.querySelectorAll('[aria-label="Decode (tok/s)"]')].map(node => node.textContent)).toEqual(Array(3).fill('Decode (tok/s)— / 65 / —'));

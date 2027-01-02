@@ -159,6 +159,10 @@ Native media stays behind the capability-protected `/comfyui/` workspace.
 ## Native ComfyUI Workspace
 
 TARGET: The ComfyUI app provides a same-origin native ComfyUI workspace at `/comfyui/`.
+On launch failure, distinguish an unavailable bound Engine, a confirmed stopped
+service, a timeout and an upstream gateway failure. Do not infer stopped from a
+502 alone. Do not display proxy HTML titles or start services on behalf of App
+users. The Engine binding never falls back to a direct URL.
 This remains the Hub web app's workflow surface: an authenticated user can use
 ComfyUI's own canvas, node browser, uploads, queue controls, history,
 previews, and real-time progress without a Hub-owned workflow editor or

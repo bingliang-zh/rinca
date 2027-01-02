@@ -765,6 +765,12 @@ TARGET: Current target availability is:
   the valid snapshot is older than 45 seconds;
 - `unavailable`: the target has no valid stored snapshot.
 
+In Realtime cards and lists the availability light is binary: fresh is green;
+stale, unavailable or a failed status refresh is red. Keep timestamps and the
+specific state in accessible labels and tooltips. Unavailable control status
+is red and disables the last known controls. Resource thresholds retain their
+separate warning colors.
+
 The last valid stale snapshot remains visible with its timestamp, but stale or
 unavailable targets are excluded from Realtime summary arithmetic. Any such
 summary is labeled `Partial` and shows reporting/selected coverage, for example

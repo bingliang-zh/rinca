@@ -299,6 +299,26 @@
     "en": "ComfyUI is not enabled for this hub.",
     "zh": "此 hub 未启用 ComfyUI。"
   },
+  "comfyui.launch.stopped": {
+    "en": "ComfyUI is stopped. Ask an administrator to start it in Hardware Control.",
+    "zh": "ComfyUI 已停止，请联系管理员在硬件控制面板启动服务。"
+  },
+  "comfyui.launch.engine": {
+    "en": "The Engine hosting ComfyUI is offline or unavailable. Retry when it reconnects.",
+    "zh": "运行 ComfyUI 的引擎离线或不可用，请在恢复连接后重试。"
+  },
+  "comfyui.launch.timeout": {
+    "en": "ComfyUI did not respond in time. Please retry.",
+    "zh": "连接 ComfyUI 超时，请重试。"
+  },
+  "comfyui.launch.unreachable": {
+    "en": "Cannot reach ComfyUI. Check the service and network connection.",
+    "zh": "无法连接 ComfyUI，请检查服务和网络。"
+  },
+  "comfyui.launch.gateway": {
+    "en": "The ComfyUI gateway is unavailable. Please retry shortly.",
+    "zh": "ComfyUI 网关暂时不可用，请稍后重试。"
+  },
   "comfyui.native.eyebrow": {
     "en": "Native workspace",
     "zh": "原生工作区"
