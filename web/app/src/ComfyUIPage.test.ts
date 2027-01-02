@@ -75,7 +75,7 @@ describe('model download progress', () => {
     expect(formatComfyUIHttpError(
       '<!DOCTYPE html><html><head><title>ai-preview.example.invalid | 502: Bad gateway</title></head></html>',
       502,
-    )).toBe('ai-preview.example.invalid | 502: Bad gateway (HTTP 502)');
+    )).toBe('ComfyUI gateway unavailable (HTTP 502). Please retry.');
   });
 });
 

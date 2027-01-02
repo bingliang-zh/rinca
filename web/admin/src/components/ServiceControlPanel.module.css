@@ -7,7 +7,7 @@
 }
 .icon:hover { color: var(--text); }
 .icon:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
-.gear[data-attention] { color: var(--warning); }
+.gear[data-attention], .head [role="alert"] { color: var(--error); }
 
 .paper:global(.MuiPopover-paper) {
   border-radius: 0;
@@ -48,7 +48,7 @@
   padding: 7px 14px; outline-offset: -2px;
 }
 .row:hover { background: var(--panel-hi); }
-.row[data-state="unknown"] .rowState { color: var(--warning); }
+.row[data-state="unknown"] .rowState { color: var(--error); }
 .rowName { display: grid; gap: 1px; min-width: 0; flex: 1; }
 .rowName strong { font-size: var(--font-ui); font-weight: 500; overflow-wrap: anywhere; }
 .rowName small { color: var(--muted-hi); font-size: var(--font-meta); }

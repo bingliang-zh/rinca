@@ -103,5 +103,18 @@ describe('Engine media service resolution', () => {
     saveServiceConfig({ comfyuiEngine: { deviceId: withoutOps.deviceId, serviceId: 'comfyui' } });
     expect(resolveComfyUITarget()?.baseUrl).toBe('http://127.0.0.1:18193/services/comfyui');
     expect(resolveComfyUIOpsTarget()).toBeNull();
+    const { createComfyUINativeSession } = await import('../src/comfyuiNative');
+    const { engineHardwareConnection } = await import('../src/engineHardwareFrames');
+    const conn = engineHardwareConnection(withoutOps.deviceId)!;
+    const status = vi.spyOn(conn, 'getStatus').mockResolvedValue({ panel: { rows: [{ id: 'comfyui', state: 'stopped' }] } });
+    const upstream = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('', { status: 502 }));
+    try {
+      await expect(createComfyUINativeSession('demo')).rejects.toMatchObject({ code: 'comfyui_service_stopped' });
+      status.mockResolvedValue({ panel: { rows: [{ id: 'other', state: 'stopped' }] } });
+      upstream.mockRejectedValueOnce(new DOMException('timeout', 'TimeoutError'));
+      await expect(createComfyUINativeSession('demo')).rejects.toMatchObject({ code: 'comfyui_upstream_timeout' });
+      withoutOps.close();
+      await expect(createComfyUINativeSession('demo')).rejects.toMatchObject({ code: 'comfyui_engine_unavailable' });
+    } finally { upstream.mockRestore(); status.mockRestore(); }
   });
 });

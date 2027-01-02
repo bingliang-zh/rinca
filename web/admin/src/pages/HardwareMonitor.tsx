@@ -248,7 +248,9 @@ function RealtimeTargets({ targets: devices, responseAvailable, layout, controls
   targets: HardwareCurrentTarget[]; responseAvailable: boolean; layout: 'cards' | 'list';
   controls: HardwareControlStatus[]; controlEnabled: boolean; controlStale: boolean;
 }) {
-  const { targets, ids, move, sensors, onDragEnd } = useTargetOrder(devices);
+  const displayed = useMemo(() => responseAvailable ? devices : devices.map(target =>
+    target.availability === 'fresh' ? { ...target, availability: 'stale' as const } : target), [devices, responseAvailable]);
+  const { targets, ids, move, sensors, onDragEnd } = useTargetOrder(displayed);
   const byId = new Map(controls.map((control) => [control.targetId, control]));
   function currentPanel(targetId: string) {
     const status = byId.get(targetId);
@@ -257,7 +259,7 @@ function RealtimeTargets({ targets: devices, responseAvailable, layout, controls
   function serviceControls(targetId: string) {
     const status = byId.get(targetId);
     if (!controlEnabled || !status?.panel) return null;
-    return <ServiceControls panel={status.panel} stale={controlStale || !status.enabled || !!status.errorCode}
+    return <ServiceControls panel={status.panel} stale={controlStale || !status.enabled || !!status.errorCode || !responseAvailable}
       onToggle={(id, action) => onService(targetId, id, action)} />;
   }
   return (

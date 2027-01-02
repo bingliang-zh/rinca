@@ -224,6 +224,10 @@ export async function editImage(
   return json;
 }
 
+export class ComfyUIRequestError extends Error {
+  constructor(readonly code: string, message: string) { super(message); }
+}
+
 async function comfyuiJson<T>(token: string, path: string, init?: RequestInit): Promise<T> {
   const resp = await fetch(`${API_BASE}${path}`, {
     ...init,
@@ -237,8 +241,11 @@ async function comfyuiJson<T>(token: string, path: string, init?: RequestInit): 
   try { json = JSON.parse(text); } catch { json = { raw: text }; }
   if (!resp.ok) {
     const detail = json?.message ?? json?.error?.message ?? json?.error;
-    if (typeof detail === 'string' && detail.trim()) throw new Error(detail);
-    throw new Error(formatComfyUIHttpError(text, resp.status));
+    if (typeof detail === 'string' && detail.trim()) {
+      throw new ComfyUIRequestError(typeof json.error === 'string' ? json.error : '', detail);
+    }
+    const code = resp.status === 504 ? 'comfyui_upstream_timeout' : resp.status >= 500 ? 'gateway' : '';
+    throw new ComfyUIRequestError(code, formatComfyUIHttpError(text, resp.status));
   }
   return json as T;
 }
@@ -246,8 +253,7 @@ async function comfyuiJson<T>(token: string, path: string, init?: RequestInit): 
 export function formatComfyUIHttpError(body: string, status: number): string {
   const trimmed = body.trim();
   if (/^<!doctype\s+html|^<html[\s>]/i.test(trimmed)) {
-    const title = trimmed.match(/<title[^>]*>([^<]+)<\/title>/i)?.[1]?.replace(/\s+/g, ' ').trim();
-    return title ? `${title} (HTTP ${status})` : `ComfyUI request failed (HTTP ${status})`;
+    return status >= 500 ? `ComfyUI gateway unavailable (HTTP ${status}). Please retry.` : `ComfyUI request failed (HTTP ${status})`;
   }
   return trimmed || `ComfyUI request failed (HTTP ${status})`;
 }
